@@ -2,7 +2,6 @@ package de.smartsteuer.frank.adventofcode2026.day02
 
 import de.smartsteuer.frank.adventofcode2026.Day
 import de.smartsteuer.frank.adventofcode2026.lines
-import kotlin.compareTo
 
 fun main() {
   FulminatingFarmland.execute(lines("/adventofcode2026/day02/program.txt"))
