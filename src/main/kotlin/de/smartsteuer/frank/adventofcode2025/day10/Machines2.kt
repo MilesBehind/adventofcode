@@ -2,30 +2,22 @@ package de.smartsteuer.frank.adventofcode2025.day10
 
 import de.smartsteuer.frank.adventofcode2025.lines
 
-data class Machine2(
-  val targetLights: List<Boolean>,
-  val buttons: List<List<Int>>,
-  val targetJoltage: List<Int>
-)
+data class Machine2(val targetLights:  List<Boolean>,
+                    val buttons:       List<List<Int>>,
+                    val targetJoltage: List<Int>)
 
 /**
  * Part 1: Simple DFS with memoization
  */
-fun dfsPart1(
-  lights: BooleanArray,
-  targetLights: List<Boolean>,
-  i: Int,
-  buttons: List<List<Int>>,
-  cache: MutableMap<Pair<List<Boolean>, Int>, Long>
-): Long {
-  if (lights.toList() == targetLights) {
+fun dfsPart1(lights: MutableList<Boolean>, targetLights: List<Boolean>, i: Int, buttons: List<List<Int>>, cache: MutableMap<Pair<List<Boolean>, Int>, Long>): Long {
+  if (lights == targetLights) {
     return 0
   }
   if (i == buttons.size) {
     return -1
   }
 
-  val key = lights.toList() to i
+  val key = lights to i
   cache[key]?.let { return it }
 
   var result = Long.MAX_VALUE
@@ -103,7 +95,6 @@ fun dfsPart2(joltage: List<Int>, availableButtonsMask: Int, buttons: List<List<I
   val matchingButtons = buttons
     .withIndex()
     .filter { (i, b) -> isButtonAvailable(i, availableButtonsMask) && mini in b }
-    .toList()
 
   var result = Int.MAX_VALUE
 
@@ -159,37 +150,39 @@ fun main() {
   val input = lines("/adventofcode2025/day10/machines.txt")
 
   // Parse input
-  val machines = input.map { line ->
-    val parts = line.split(" ")
-    val targetLights = parts[0].substring(1, parts[0].length - 1)
-      .map { it == '#' }
-    val buttons = parts.subList(1, parts.size - 1)
-      .map { b ->
-        b.substring(1, b.length - 1)
-          .split(',')
-          .map { it.toInt() }
-      }
-    val targetJoltage = parts.last().substring(1, parts.last().length - 1)
-      .split(',')
-      .map { it.toInt() }
-
-    Machine2(targetLights, buttons, targetJoltage)
-  }
+  val machines = parseMachines(input)
 
   // Part 1 - simple DFS with memoization
   var total1 = 0L
   for (m in machines) {
-    val lights = BooleanArray(m.targetLights.size)
+    val lights = MutableList(m.targetLights.size) { false }
     total1 += dfsPart1(lights, m.targetLights, 0, m.buttons, mutableMapOf())
   }
   println("part 1: $total1")
 
   // Part 2 - optimized DFS that tries to prune as many branches as possible
   var total2 = 0
-  for (m in machines) {
-    val result = dfsPart2(m.targetJoltage, (1 shl m.buttons.size) - 1, m.buttons)
-    println("result: $result")
+  machines.forEachIndexed { machineIndex, machine ->
+    val result = dfsPart2(machine.targetJoltage, (1 shl machine.buttons.size) - 1, machine.buttons)
+    println("result at index $machineIndex: $result")
     total2 += result
   }
   println("part 1: $total2")
+}
+
+private fun parseMachines(input: List<String>): List<Machine2> = input.map { line ->
+  val parts = line.split(" ")
+  val targetLights = parts[0].substring(1, parts[0].length - 1)
+    .map { it == '#' }
+  val buttons = parts.subList(1, parts.size - 1)
+    .map { b ->
+      b.substring(1, b.length - 1)
+        .split(',')
+        .map { it.toInt() }
+    }
+  val targetJoltage = parts.last().substring(1, parts.last().length - 1)
+    .split(',')
+    .map { it.toInt() }
+
+  Machine2(targetLights, buttons, targetJoltage)
 }

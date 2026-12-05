@@ -25,7 +25,7 @@ interface ConnectFour {
 
 
 class ConnectFourGame : ConnectFour {
-  override fun evaluate(moves: List<Move>): Result =
+  override fun evaluate(moves: List<ConnectFour.Move>): ConnectFour.Result =
     moves.fold(Board(emptyList())) { board, move -> board.execute(move) }.evaluate()
 
   data class Coordinate(val column: Int, val row: Int) {
@@ -33,7 +33,7 @@ class ConnectFourGame : ConnectFour {
       (0 until CONNECT_COUNT).map { Coordinate(column + deltaX * it, row + deltaY * it) }
   }
 
-  data class Slot(val player: Player, val coordinate: Coordinate)
+  data class Slot(val player: ConnectFour.Player, val coordinate: Coordinate)
 
   data class Board(val slots: List<Slot>) {
     companion object {
@@ -44,29 +44,29 @@ class ConnectFourGame : ConnectFour {
         allCoordinates.map { it.expandToGroup(deltaX, deltaY) }.filter { group -> group.all { it in allCoordinates } }
     }
 
-    fun execute(move: Move): Board =
+    fun execute(move: ConnectFour.Move): Board =
       Board(slots + Slot(move.player, Coordinate(move.column, nextRow(move.column))))
 
     fun nextRow(column: Int) =
       slots.filter { it.coordinate.column == column }.minOfOrNull { it.coordinate.row }?.minus(1) ?: ROW_COUNT
 
-    fun playerSlots(player: Player): Set<Coordinate> =
+    fun playerSlots(player: ConnectFour.Player): Set<Coordinate> =
       slots.filter { it.player == player }.map { it.coordinate }.toSet()
 
-    fun evaluate(): Result {
+    fun evaluate(): ConnectFour.Result {
       val start = System.nanoTime()
-      val redPlayerSlots       = playerSlots(Player.RED)
-      val yellowPlayerSlots    = playerSlots(Player.YELLOW)
+      val redPlayerSlots       = playerSlots(ConnectFour.Player.RED)
+      val yellowPlayerSlots    = playerSlots(ConnectFour.Player.YELLOW)
       val redConnectedFours    = groups.filter { group -> group.all { it in redPlayerSlots    } }
       val yellowConnectedFours = groups.filter { group -> group.all { it in yellowPlayerSlots } }
 
       printEvaluationInfo(Duration.ofNanos(System.nanoTime() - start), redConnectedFours, yellowConnectedFours)
 
       return when {
-        redConnectedFours.isNotEmpty() && yellowConnectedFours.isNotEmpty() -> Result.DRAW
-        redConnectedFours.isNotEmpty()                                      -> Result.RED_WON
-        yellowConnectedFours.isNotEmpty()                                   -> Result.YELLOW_WON
-        else                                                                -> Result.DRAW
+        redConnectedFours.isNotEmpty() && yellowConnectedFours.isNotEmpty() -> ConnectFour.Result.DRAW
+        redConnectedFours.isNotEmpty()                                      -> ConnectFour.Result.RED_WON
+        yellowConnectedFours.isNotEmpty()                                   -> ConnectFour.Result.YELLOW_WON
+        else                                                                -> ConnectFour.Result.DRAW
       }
     }
 
@@ -92,9 +92,9 @@ fun renderBoard(board: ConnectFourGame.Board, winningCoordinates: Set<Coordinate
       val player = board.slots.find { it.coordinate == coordinate }?.player
       val symbol = if (coordinate in winningCoordinates) '\u25CF' else '\u25CE'
       val playerChar = when (player) {
-        Player.RED    -> "$ansiRed$symbol $ansiReset"
-        Player.YELLOW -> "$ansiYellow$symbol $ansiReset"
-        null          -> "• "
+        ConnectFour.Player.RED    -> "$ansiRed$symbol $ansiReset"
+        ConnectFour.Player.YELLOW -> "$ansiYellow$symbol $ansiReset"
+        null                      -> "• "
       }
       append(playerChar)
     }
@@ -103,7 +103,7 @@ fun renderBoard(board: ConnectFourGame.Board, winningCoordinates: Set<Coordinate
 }
 
 
-fun generateMoves(count: Int = COLUMN_COUNT * ROW_COUNT, starter: Player = Player.RED): List<Move> =
+fun generateMoves(count: Int = COLUMN_COUNT * ROW_COUNT, starter: ConnectFour.Player = ConnectFour.Player.RED): List<ConnectFour.Move> =
   (1..COLUMN_COUNT).flatMap { column ->
     (1..ROW_COUNT).map { row ->
       Coordinate(column, row)
@@ -111,13 +111,13 @@ fun generateMoves(count: Int = COLUMN_COUNT * ROW_COUNT, starter: Player = Playe
   }.shuffled()
    .take(count)
    .sortedByDescending { it.row }
-   .mapIndexed { index, coordinate -> Move(Player.entries[(index + starter.ordinal) % 2], coordinate.column) }
+   .mapIndexed { index, coordinate -> Move(ConnectFour.Player.entries[(index + starter.ordinal) % 2], coordinate.column) }
 
 
 fun main() {
-  val results = mutableMapOf<Result, Int>()
+  val results = mutableMapOf<ConnectFour.Result, Int>()
   repeat(200_000) {
-    val result = ConnectFourGame().evaluate(generateMoves(Random.nextInt(22, ROW_COUNT * COLUMN_COUNT), Player.RED))
+    val result = ConnectFourGame().evaluate(generateMoves(Random.nextInt(22, ROW_COUNT * COLUMN_COUNT), ConnectFour.Player.RED))
     results[result] = results.getOrPut(result) { 0 } + 1
   }
   println(results)
